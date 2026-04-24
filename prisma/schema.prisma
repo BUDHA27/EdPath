@@ -1,0 +1,143 @@
+// EdPath — Prisma schema.
+// SQLite for local dev. For Postgres in production, change provider + url
+// and regenerate migrations — no code changes required.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum Category {
+  GENERAL
+  OBC
+  SC
+  ST
+  EWS
+}
+
+enum EducationLevel {
+  CLASS_10
+  CLASS_12
+  UG
+  PG
+  PHD
+}
+
+enum SchemeType {
+  SCHOLARSHIP
+  SKILL_PROGRAM
+  LOAN
+  FELLOWSHIP
+}
+
+enum Provider {
+  CENTRAL
+  STATE
+  PRIVATE
+}
+
+enum AppStatus {
+  PLANNING
+  IN_PROGRESS
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  passwordHash String
+  name         String
+  role         Role            @default(STUDENT)
+  profile      StudentProfile?
+  bookmarks    Bookmark[]
+  applications Application[]
+  createdAt    DateTime        @default(now())
+}
+
+model StudentProfile {
+  id               String         @id @default(cuid())
+  userId           String         @unique
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dob              DateTime?
+  gender           Gender
+  state            String
+  district         String?
+  category         Category
+  religion         String?
+  disability       Boolean        @default(false)
+  minority         Boolean        @default(false)
+  educationLevel   EducationLevel
+  stream           String?
+  lastPercentage   Float?
+  annualIncome     Int
+  parentOccupation String?
+  updatedAt        DateTime       @updatedAt
+}
+
+model Scheme {
+  id                 String        @id @default(cuid())
+  slug               String        @unique
+  name               String
+  type               SchemeType
+  provider           Provider
+  providerName       String
+  state              String?
+  description        String
+  benefits           String
+  benefitAmount      Int?
+  minIncome          Int?
+  maxIncome          Int?
+  categories         String        // "ALL" or comma-separated: "SC,ST,OBC"
+  educationLevels    String        // "ALL" or comma-separated
+  genders            String        // "ALL" or "MALE,FEMALE,OTHER"
+  disabilityRequired Boolean       @default(false)
+  minorityRequired   Boolean       @default(false)
+  documentsRequired  String        // JSON array string
+  applicationUrl     String
+  deadline           DateTime?
+  isActive           Boolean       @default(true)
+  bookmarks          Bookmark[]
+  applications       Application[]
+  createdAt          DateTime      @default(now())
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  userId    String
+  schemeId  String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scheme    Scheme   @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, schemeId])
+}
+
+model Application {
+  id        String    @id @default(cuid())
+  userId    String
+  schemeId  String
+  status    AppStatus @default(PLANNING)
+  notes     String?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scheme    Scheme    @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+  updatedAt DateTime  @updatedAt
+
+  @@unique([userId, schemeId])
+}
