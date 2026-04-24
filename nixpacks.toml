@@ -1,0 +1,19 @@
+# Explicit Nixpacks config for Railway.
+# Removes provider-detection ambiguity that was causing "context canceled"
+# during the image-build phase.
+
+[phases.setup]
+nixPkgs = ['nodejs_20', 'pnpm-9_x', 'openssl']
+
+[phases.install]
+cmds = ['pnpm install --frozen-lockfile']
+
+[phases.build]
+cmds = [
+  'pnpm prisma generate',
+  'pnpm prisma db push --accept-data-loss --skip-generate',
+  'pnpm next build',
+]
+
+[start]
+cmd = 'pnpm start'
